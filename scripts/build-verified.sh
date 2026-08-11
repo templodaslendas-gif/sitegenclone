@@ -3,8 +3,16 @@ set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# Vercel deploys this project as a standard Next.js application. Keep the
+# Vinext/Cloudflare build below for ChatGPT Sites, but generate .next on Vercel.
+if [[ "${VERCEL:-}" == "1" ]]; then
+  echo "Running Next.js build for Vercel..."
+  exec "${script_dir}/../node_modules/.bin/next" build
+fi
+
 if [[ "${SITES_ENV_READY:-}" != "1" ]]; then
-  exec "${script_dir}/sites-env.sh" -- "$0" "$@"
+  # Invoke through bash so GitHub web uploads do not depend on executable bits.
+  exec bash "${script_dir}/sites-env.sh" -- bash "$0" "$@"
 fi
 
 command -v timeout || {
@@ -25,4 +33,4 @@ timeout \
   "${SITES_BUILD_TIMEOUT:-3m}" \
   "${vinext}" build
 
-"${script_dir}/validate-artifact.sh"
+bash "${script_dir}/validate-artifact.sh"
